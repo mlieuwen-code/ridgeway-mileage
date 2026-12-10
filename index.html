@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ridgeway Mileage</title>
+<meta name="claude:search" content="Ridgeway Mileage is a phone-first odometer log for company trucks. A driver picks their name, types the odometer at the start of the work day and again at the end, and the app works out business and personal km. It prompts for missed days and shows running totals and recent days. Ridgeway look with the RA logo, mileage log, km tracker.">
+<meta name="theme-color" content="#0E2A3B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mileage">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ra-icon-180.png">
+<link rel="icon" href="ra-icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Exa:wght@700;800&family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: same look as the Crew Board. Navy header with the RA logo, one big "what do I type now" card, everything else small underneath. Phone first. */
+:root{--bg:#EDF1F5;--card:#FFFFFF;--ink:#0F1E29;--muted:#5A6B79;--line:#D5DEE7;--soft:#E4EBF2;--field:#F5F8FB;--pri:#16445F;--acc:#2289BB;--onpri:#ffffff;
+--ok:#15803d;--okbg:#dcfce7;--warn:#6B4210;--warnbg:#FBEBD0;--bad:#A12D22;--badbg:#FBE9E6;
+--fd:'Lexend',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--fx:'Lexend Exa','Lexend',system-ui,sans-serif;--fb:'Lexend',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0B1722;--card:#12212F;--ink:#E7EEF5;--muted:#93A5B8;--line:#22374A;--soft:#1A2E40;--field:#0F1C28;--pri:#2393C9;--acc:#36A9E1;--ok:#4ade80;--okbg:#12301f;--warn:#FCD34D;--warnbg:#3A2F12;--bad:#FCA5A5;--badbg:#3B1A1A}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0B1722;--card:#12212F;--ink:#E7EEF5;--muted:#93A5B8;--line:#22374A;--soft:#1A2E40;--field:#0F1C28;--pri:#2393C9;--acc:#36A9E1;--ok:#4ade80;--okbg:#12301f;--warn:#FCD34D;--warnbg:#3A2F12;--bad:#FCA5A5;--badbg:#3B1A1A}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--fb);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--pri)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:20;background:linear-gradient(160deg,#184A66 0%,#0E2A3B 100%);color:#fff;display:flex;align-items:center;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));border-bottom:4px solid var(--acc)}
+.bar img{height:34px;width:auto;display:block;flex:none}
+.bar .grow{flex:1;min-width:0}
+.bar .brand{font:600 12px/1.1 var(--fd);letter-spacing:.6px;text-transform:uppercase;color:#9CC4DE}
+.bar .ttl{font:800 20px/1.1 var(--fx);letter-spacing:.01em;text-transform:uppercase;margin-top:4px;padding-bottom:2px;background:linear-gradient(180deg,#F2F6FA 15%,#9FB6D3 95%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.who{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.22);border-radius:14px;padding:9px 14px;font-weight:600;font-size:15px;white-space:nowrap}
+</style>
+<header class="bar">
+  <img src="data:image/png;base64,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" alt="Ridgeway Aluminum">
+  <div class="grow"><div class="brand">Ridgeway Aluminum</div><div class="ttl">Mileage</div></div>
+  <button class="who" id="who" type="button" hidden></button>
+</header>
+
+<style>
+main{max-width:520px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
+.note{background:var(--warnbg);color:var(--warn);border-radius:16px;padding:10px 14px;font-size:14px;font-weight:500}
+.card{background:var(--card);border-radius:22px;box-shadow:0 2px 0 var(--line);padding:18px 16px}
+.sec{font:600 13px/1 var(--fd);letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.day{font:600 14px/1.2 var(--fd);color:var(--muted)}
+.ask{font:700 24px/1.15 var(--fd);margin-top:4px}
+.odo{display:block;width:100%;margin-top:14px;background:var(--field);border:2px solid var(--line);border-radius:16px;padding:12px 14px;font:700 36px/1.15 var(--fd);font-variant-numeric:tabular-nums;letter-spacing:.02em;text-align:center}
+.odo:focus{border-color:var(--acc);outline:none}
+.odo::placeholder{color:var(--muted);opacity:.45}
+.lbl{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-top:12px}
+.lbl+.odo{margin-top:6px}
+.live{min-height:24px;margin-top:10px;font-size:15px;color:var(--muted);text-align:center}
+.live b{color:var(--ink);font-variant-numeric:tabular-nums}
+.live.bad{color:var(--bad)}.live.warn{color:var(--warn)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;background-color:var(--pri);color:#fff;border:0;border-radius:16px;padding:12px 16px;font:700 19px/1.1 var(--fd);text-decoration:none;text-align:center;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%,rgba(0,0,0,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.2),0 1px 2px rgba(0,0,0,.35),0 8px 24px -8px var(--pri)}
+.btn:active{box-shadow:inset 0 2px 3px rgba(0,0,0,.25);transform:translateY(1px)}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--soft);color:var(--ink);min-height:50px;font-size:16px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.12)}
+.btn.pick{background:var(--card);color:var(--ink);justify-content:space-between;font-size:20px;padding:14px 18px;border-radius:18px;box-shadow:0 2px 0 var(--line)}
+.btn.pick span{color:var(--muted);font-size:22px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.mt{margin-top:14px}
+.link{background:none;border:0;padding:6px 4px;color:var(--pri);font-size:15px;font-weight:600;text-decoration:underline}
+.err{background:var(--badbg);color:var(--bad);border-radius:14px;font-weight:500;padding:10px 12px;font-size:15px;margin-top:12px}
+.catch{background:var(--warnbg);color:var(--warn);border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.catch .grow{flex:1;min-width:0}
+.catch b{display:block;font:700 17px/1.2 var(--fd)}
+.catch span{font-size:14px}
+.catch button{flex:none;background:var(--warn);color:var(--warnbg);border:0;border-radius:12px;padding:13px 14px;font:700 15px/1 var(--fd);white-space:nowrap}
+.done{display:flex;align-items:center;gap:10px;font:700 23px/1.1 var(--fd);color:var(--ok);margin-top:4px}
+.tick{width:34px;height:34px;border-radius:50%;background:var(--okbg);display:inline-flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.kv{display:grid;grid-template-columns:1fr auto auto;gap:8px 12px;align-items:center;margin-top:14px;font-size:16px}
+.kv .v{font:700 18px/1 var(--fd);font-variant-numeric:tabular-nums;text-align:right}
+.kv .k{color:var(--muted)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pill{font-size:14px;font-weight:600;border-radius:999px;padding:5px 11px;background:var(--soft);color:var(--ink);font-variant-numeric:tabular-nums}
+.pill.acc{background:var(--pri);color:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border-radius:18px;box-shadow:0 2px 0 var(--line);padding:14px 16px}
+.tile b{display:block;font:700 25px/1.1 var(--fd);font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.rows{padding:4px 16px}
+.r{display:flex;gap:8px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.r:last-child{border-bottom:0}
+.r .d{width:86px;flex:none;font-weight:600;white-space:nowrap}
+.r .o{flex:1;min-width:0;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.r .k{flex:none;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.r .k small{color:var(--muted);font-size:12px}
+.foot{font-size:13px;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+.small{font-size:14px;color:var(--muted);margin-top:10px}
+.center{text-align:center;color:var(--muted);padding:30px 10px}
+.codein{letter-spacing:.06em;font-size:26px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ok);color:#fff;border-radius:999px;padding:10px 18px;font-weight:600;font-size:15px;z-index:40;white-space:nowrap}
+:root[data-theme="dark"] .toast{color:#06210f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .toast{color:#06210f}}
+</style>
+<main id="app"><div class="center">Opening the mileage log…</div></main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  var API = "https://script.google.com/macros/s/AKfycbxrkaKfh9SVNNrvRoE9zVN7I96DLRvmw0gVL5RRCnla4ebeLkYnfGs8_wZR89zTyXiE/exec";
+  /* the real sheets are used only on the GitHub site; anywhere else (a preview) runs on a practice copy */
+  var REAL = /\.github\.io$/.test(location.hostname);
+  var $app = document.getElementById("app"), $who = document.getElementById("who"), $toast = document.getElementById("toast");
+  var drivers = [], driver = "", S = null, code = "", codeMsg = "";
+  var view = "load", editSlot = null, busy = false, err = "", confirmKey = "", draft = {};
+
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fmt(n) { return n == null ? "" : String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function num(s) { s = String(s || "").replace(/\D/g, ""); return s ? Number(s) : null; }
+  function utc(iso) { var p = iso.split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function longDay(iso) { return utc(iso).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }); }
+  function shortDay(iso) { return utc(iso).toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }); }
+  function toast(t) { $toast.textContent = t; $toast.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { $toast.hidden = true; }, 2200); }
+
+  /* ---------- the backend: Google Sheets when deployed, a practice copy in the preview ---------- */
+  function call(body) {
+    body.code = code;
+    return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.codeError) { var e = new Error(j.error); e.codeError = j.error; throw e; } return j; });
+  }
+  var api = REAL ? {
+    drivers: function () { return call({ action: "drivers" }); },
+    state: function (d) { return call({ action: "state", driver: d }); },
+    save: function (d, date, i, o) { return call({ action: "save", driver: d, date: date, in: i, out: o }); },
+    skip: function (d, dates) { return call({ action: "skip", driver: d, dates: dates }); }
+  } : mock();
+
+  function mock() {
+    var base = { Matt: { b: 3286, p: 917 } };
+    var logs = {
+      Matt: [
+        { date: "2026-11-25", in: 114314, out: 114314, p0: 11 }, { date: "2026-11-26", in: 114335, out: 114435 },
+        { date: "2026-11-27", in: 114447, out: 114508 }, { date: "2026-11-30", in: 114576, out: 114649 },
+        { date: "2026-12-01", in: 114661, out: 114724 }, { date: "2026-12-02", in: 114736, out: 114803 },
+        { date: "2026-12-03", in: 114814, out: null }
+      ],
+      Jonathan: [], Jordan: [], Joel: [], John: [], Josh: []
+    };
+    var skips = {};
+    function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    function add(i, n) { var d = utc(i); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+    function st(name) {
+      var log = logs[name].slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }), today = iso(new Date());
+      var map = {}, prevOut = null, last = null, before = null, first = null, rec = [], sb = (base[name] || {}).b || 0, sp = (base[name] || {}).p || 0;
+      log.forEach(function (r) {
+        map[r.date] = r; if (!first) first = r.date;
+        var bus = r.in != null && r.out != null ? r.out - r.in : null, per = r.p0 != null ? r.p0 : (r.in != null && prevOut != null ? r.in - prevOut : null);
+        sb += bus || 0; sp += per || 0;
+        rec.push({ date: r.date, in: r.in, out: r.out, business: bus, personal: per });
+        if (r.in != null) last = r.in; if (r.out != null) { last = r.out; prevOut = r.out; }
+        if (r.date < today) before = last;
+      });
+      var missed = [];
+      for (var n = 14; n >= 1; n--) {
+        var d = add(today, -n), r = map[d], w = utc(d).getUTCDay();
+        if ((skips[name] || {})[d] || !first || d < first) continue;
+        if (r) { if (r.out == null) missed.push({ date: d, in: r.in, out: null }); }
+        else if (d > first && w >= 1 && w <= 5) missed.push({ date: d, in: null, out: null });
+      }
+      var t = map[today] || {}, tr = rec.length && rec[rec.length - 1].date === today ? rec[rec.length - 1] : {};
+      return { ok: true, driver: name, today: today, todayIn: t.in == null ? null : t.in, todayOut: t.out == null ? null : t.out, todayPersonal: tr.personal == null ? null : tr.personal, before: before, lastReading: last,
+        missed: missed, recent: rec.slice(-7).reverse(), totals: { business: sb, personal: sp }, sheetName: "practice copy", sheetUrl: "" };
+    }
+    function later(v) { return new Promise(function (res) { setTimeout(function () { res(v); }, 250); }); }
+    return {
+      drivers: function () { return later({ ok: true, drivers: Object.keys(logs).sort(), url: "" }); },
+      state: function (d) { return later(st(d)); },
+      save: function (d, date, i, o) {
+        var log = logs[d], r = log.filter(function (x) { return x.date === date; })[0];
+        var ni = i != null ? i : (r ? r.in : null), no = o != null ? o : (r ? r.out : null), bef = null, aft = null;
+        log.forEach(function (x) { if (x.date < date) bef = x.out != null ? x.out : x.in != null ? x.in : bef; else if (x.date > date && aft == null) aft = x.in != null ? x.in : x.out; });
+        if (ni != null && no != null && no < ni) return later({ error: "The end reading (" + fmt(no) + ") is lower than the start (" + fmt(ni) + "). Check the numbers." });
+        if (bef != null && (ni != null ? ni : no) < bef) return later({ error: fmt(ni != null ? ni : no) + " is lower than the reading before it (" + fmt(bef) + "). Check the number." });
+        if (aft != null && (no != null ? no : ni) > aft) return later({ error: fmt(no != null ? no : ni) + " is higher than a later reading already saved (" + fmt(aft) + "). Check the number." });
+        if (!r) { r = { date: date, in: null, out: null }; log.push(r); log.sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
+        r.in = ni; r.out = no;
+        return later(st(d));
+      },
+      skip: function (d, dates) {
+        skips[d] = skips[d] || {};
+        dates.forEach(function (x) { var r = logs[d].filter(function (y) { return y.date === x; })[0]; if (r && r.in != null && r.out == null) r.out = r.in; skips[d][x] = 1; });
+        return later(st(d));
+      }
+    };
+  }
+
+  /* ---------- screens ---------- */
+  function render() {
+    $who.hidden = !(driver && view !== "pick" && view !== "load");
+    $who.textContent = driver ? driver + " ▾" : "";
+    var h = "";
+    if (!REAL && view !== "load") h += '<div class="note">Preview. The readings are a practice copy and nothing here is saved to the sheets.</div>';
+    if (view === "load") h += '<div class="center">Opening the mileage log…</div>';
+    else if (view === "fail") h += '<div class="card"><h2 class="ask">Can\'t open the log</h2><div class="err">' + esc(err) + '</div><div class="mt"><button class="btn" data-act="retry" type="button">Try again</button></div></div>';
+    else if (view === "code") h += codeHtml();
+    else if (view === "pick") h += pickHtml();
+    else if (view === "catch" && S.missed.length) h += catchHtml();
+    else h += mainHtml();
+    $app.innerHTML = h;
+    var f = $app.querySelector("[data-focus]");
+    if (f && (view === "catch" || view === "code")) f.focus();
+    live();
+  }
+
+  function codeHtml() {
+    return '<section class="card"><h1 class="ask"><label for="code">Enter the crew code</label></h1><div class="small" style="margin-top:6px">Ask Matt for the code. You only type it once on this phone.</div>' +
+      '<form id="f-code" novalidate><input class="odo codein" id="code" data-focus type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">' +
+      (codeMsg ? '<div class="err">' + esc(codeMsg) + "</div>" : "") +
+      '<div class="stack mt"><button class="btn" type="submit">Open the mileage log</button></div></form></section>';
+  }
+
+  function pickHtml() {
+    var h = '<h1 class="ask">Who\'s driving?</h1><div class="small" style="margin-top:0">Pick your name once. This phone remembers it.</div><div class="stack">';
+    drivers.forEach(function (n) {
+      h += '<button class="btn pick" type="button" data-act="pick" data-name="' + esc(n) + '">' + esc(n) + '<span>›</span></button>';
+    });
+    if (!drivers.length) h += '<div class="center">No mileage sheets found in the Mileage Logs folder.</div>';
+    return h + "</div>";
+  }
+
+  function mainHtml() {
+    var h = "", n = S.missed.length;
+    if (n) h += '<div class="catch"><div class="grow"><b>' + n + (n === 1 ? " day needs" : " days need") + ' readings</b><span>' + esc(shortDay(S.missed[0].date)) + (n > 1 ? " to " + esc(shortDay(S.missed[n - 1].date)) : "") + '</span></div><button type="button" data-act="catch">Catch up</button></div>';
+    var step = editSlot || (S.todayIn == null ? "in" : S.todayOut == null ? "out" : "done");
+    h += '<section class="card"><div class="day">' + esc(longDay(S.today)) + "</div>";
+    if (step === "done") {
+      var bus = S.todayOut - S.todayIn, per = S.todayPersonal;
+      h += '<div class="done"><span class="tick">✓</span>Done for today</div>' +
+        '<div class="kv"><span class="k">Start of day</span><span class="v">' + fmt(S.todayIn) + '</span><button class="link" type="button" data-act="edit" data-slot="in">Change</button>' +
+        '<span class="k">End of day</span><span class="v">' + fmt(S.todayOut) + '</span><button class="link" type="button" data-act="edit" data-slot="out">Change</button></div>' +
+        '<div class="pills"><span class="pill acc">' + fmt(bus) + " km work</span>" + (per != null ? '<span class="pill">' + fmt(per) + " km personal</span>" : "") + "</div>";
+    } else {
+      var isIn = step === "in", cur = isIn ? S.todayIn : S.todayOut;
+      if (draft.odo == null) draft.odo = cur != null ? fmt(cur) : "";
+      h += '<form id="f-today" novalidate><h2 class="ask"><label for="odo">' + (isIn ? "Start of day odometer" : "End of day odometer") + "</label></h2>" +
+        '<input class="odo" id="odo" data-focus type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="' + esc(fmt(isIn ? (S.before || 0) : S.todayIn) || "0") + '" value="' + esc(draft.odo) + '">' +
+        '<div class="live" id="live" aria-live="polite"></div>' +
+        (err ? '<div class="err">' + esc(err) + "</div>" : "") +
+        '<div class="stack mt"><button class="btn" id="go" type="submit"></button>' +
+        (!isIn && !editSlot ? '<button class="btn ghost" type="button" data-act="nodrive">No work driving today</button>' : "") +
+        (editSlot ? '<button class="btn ghost" type="button" data-act="cancel">Cancel</button>' : "") + "</div></form>";
+      if (!isIn && !editSlot) h += '<div class="small">Started today at <b>' + fmt(S.todayIn) + '</b>. <button class="link" type="button" data-act="edit" data-slot="in">Change</button></div>';
+    }
+    h += "</section>";
+    h += '<div class="tiles"><div class="tile"><b>' + fmt(S.totals.business) + '</b><span>Business km so far</span></div><div class="tile"><b>' + fmt(S.totals.personal) + "</b><span>Personal km so far</span></div></div>";
+    if (S.recent.length) {
+      h += '<div class="sec">Recent days</div><div class="card rows">';
+      S.recent.forEach(function (r) {
+        h += '<div class="r"><span class="d">' + esc(shortDay(r.date)) + '</span><span class="o">' + (fmt(r.in) || "?") + " → " + (fmt(r.out) || "?") + '</span><span class="k">' +
+          [r.business != null ? fmt(r.business) + " <small>work</small>" : "", r.personal != null ? fmt(r.personal) + " <small>pers.</small>" : ""].filter(Boolean).join(" · ") + "</span></div>";
+      });
+      h += "</div>";
+    } else h += '<div class="center">No readings yet. Type your first start-of-day odometer above.</div>';
+    h += '<div class="foot">' + (REAL ? "Saves to " + (S.sheetUrl ? '<a target="_blank" rel="noopener" href="' + esc(S.sheetUrl) + '">' + esc(S.sheetName) + "</a>" : esc(S.sheetName)) : "") + "</div>";
+    return h;
+  }
+
+  function catchHtml() {
+    var m = S.missed[0], n = S.missed.length, haveIn = m.in != null;
+    if (draft.cin == null) draft.cin = ""; if (draft.cout == null) draft.cout = "";
+    var h = '<section class="card"><div class="day">Catch up · ' + n + (n === 1 ? " day left" : " days left") + '</div><h1 class="ask">' + esc(longDay(m.date)) + '</h1><form id="f-catch" novalidate>';
+    if (haveIn) h += '<div class="small">Start of day was <b>' + fmt(m.in) + "</b>.</div>";
+    else h += '<label class="lbl" for="cin">Start of day odometer</label><input class="odo" id="cin" data-focus type="text" inputmode="numeric" autocomplete="off" value="' + esc(draft.cin) + '">';
+    h += '<label class="lbl" for="cout">End of day odometer</label><input class="odo" id="cout" ' + (haveIn ? "data-focus " : "") + 'type="text" inputmode="numeric" autocomplete="off" value="' + esc(draft.cout) + '">' +
+      '<div class="live" id="live" aria-live="polite"></div>' + (err ? '<div class="err">' + esc(err) + "</div>" : "") +
+      '<div class="stack mt"><button class="btn" id="go" type="submit">Save this day</button><button class="btn ghost" type="button" data-act="skip">' + (haveIn ? "No work driving that day" : "Skip this day") + "</button></div></form>" +
+      '<div class="small">' + (haveIn ? "No work driving sets the end reading the same as the start." : "Skip a day off, or a day you don't have the readings for. Its row comes out of the sheet, and the km driven then count as personal on your next start reading.") + "</div></section>" +
+      '<div class="stack">' + (n > 1 ? '<button class="link" type="button" data-act="skipall">Skip all ' + n + " days</button>" : "") + '<button class="link" type="button" data-act="home">Back to today</button></div>';
+    return h;
+  }
+
+  /* the line under the box that does the math as you type */
+  function live() {
+    var el = document.getElementById("live"), go = document.getElementById("go");
+    if (!el) return;
+    var t = "", cls = "", ok = true, big = false;
+    if (view === "catch") {
+      var m = S.missed[0], a = m.in != null ? m.in : num(draft.cin), b = num(draft.cout);
+      ok = (m.in == null && a != null) || b != null;
+      if (a != null && b != null) { if (b < a) { t = "The end is lower than the start."; cls = "bad"; ok = false; } else t = "Work driving that day: <b>" + fmt(b - a) + " km</b>"; }
+      if (go) go.disabled = busy || !ok;
+      el.className = "live " + cls; el.innerHTML = t;
+      return;
+    }
+    var step = editSlot || (S.todayIn == null ? "in" : "out"), v = num(draft.odo), ref = step === "in" ? S.before : S.todayIn;
+    if (v == null) ok = false;
+    else if (ref != null && v < ref) { t = "That's lower than " + (step === "in" ? "your last reading" : "today's start") + " (" + fmt(ref) + ")."; cls = "bad"; ok = false; }
+    else if (ref != null) {
+      var diff = v - ref; big = diff > (step === "in" ? 500 : 800);
+      t = (step === "in" ? "Since your last reading: <b>" + fmt(diff) + " km</b> personal" : "Work driving today: <b>" + fmt(diff) + " km</b>");
+    } else if (step === "in") t = "First reading in this log.";
+    if (step === "in" && editSlot === "in" && S.todayOut != null && v != null && v > S.todayOut) { t = "That's higher than today's end (" + fmt(S.todayOut) + ")."; cls = "bad"; ok = false; }
+    var key = step + ":" + v;
+    if (ok && big && confirmKey === key) { t = "That's " + fmt(v - ref) + " km in one go. Tap again if it's right."; cls = "warn"; }
+    el.className = "live " + cls; el.innerHTML = t;
+    if (go) {
+      go.disabled = busy || !ok;
+      go.textContent = busy ? "Saving…" : (confirmKey === key && big ? "Yes, save " + fmt(v) : step === "in" ? "Save start" : "Save end");
+      go.dataset.big = big ? "1" : "";
+    }
+  }
+
+  /* ---------- actions ---------- */
+  function apply(p, okMsg) {
+    busy = true; err = ""; live();
+    var g = document.getElementById("go"); if (g) { g.disabled = true; g.textContent = "Saving…"; }
+    return p.then(function (r) {
+      busy = false;
+      if (!r || r.error) { err = (r && r.error) || "Not saved. Try again."; render(); return false; }
+      S = r; draft = {}; editSlot = null; confirmKey = "";
+      if (view === "catch" && !S.missed.length) { view = "main"; okMsg = "All caught up"; }
+      render(); if (okMsg) toast(okMsg);
+      return true;
+    }, function (e) { busy = false; if (codeFail(e)) return false; err = "Not saved. Check your signal and try again."; render(); return false; });
+  }
+  /* name and code ride in the address, so an icon saved to the home screen opens straight to this driver's log */
+  function keepInUrl() {
+    if (!REAL) return;
+    try { history.replaceState(null, "", location.pathname + "?driver=" + encodeURIComponent(driver) + "&code=" + encodeURIComponent(code)); } catch (e) {}
+  }
+  function codeFail(e) {
+    if (!e || !e.codeError) return false;
+    var typed = codeMsg === "typed";
+    code = ""; lsSet("rm-code", "");
+    codeMsg = e.codeError === "locked" ? "Too many wrong tries. Wait 15 minutes and try again." : "That code didn't work. Check it and try again.";
+    if (!typed && e.codeError !== "locked") codeMsg = "Enter the current crew code.";
+    view = "code"; render(); return true;
+  }
+  function load() {
+    view = "load"; render(); keepInUrl();
+    return api.state(driver).then(function (r) {
+      if (!r || r.error) { err = (r && r.error) || "Something went wrong."; view = "fail"; }
+      else { S = r; view = "main"; draft = {}; err = ""; }
+      render();
+    }, function (e) { if (codeFail(e)) return; err = "Check your signal and try again."; view = "fail"; render(); });
+  }
+  function start() {
+    var q = {};
+    try { new URLSearchParams(location.search).forEach(function (v, k) { q[k] = v; }); } catch (e) {}
+    if (codeMsg !== "typed") code = q.code || lsGet("rm-code");
+    if (REAL && !code) { view = "code"; codeMsg = ""; return render(); }
+    view = "load"; render();
+    api.drivers().then(function (r) {
+      if (!r || r.error) { err = (r && r.error) || "Something went wrong."; view = "fail"; return render(); }
+      lsSet("rm-code", code); codeMsg = "";
+      drivers = r.drivers || [];
+      var want = q.driver || lsGet("rm-driver");
+      if (want && drivers.indexOf(want) >= 0) { driver = want; lsSet("rm-driver", want); return load(); }
+      view = "pick"; render();
+    }, function (e) { if (codeFail(e)) return; err = "Check your signal and try again."; view = "fail"; render(); });
+  }
+
+  $app.addEventListener("input", function (e) {
+    var t = e.target; if (!t.classList.contains("odo") || t.id === "code") return;
+    var d = t.value.replace(/\D/g, "").slice(0, 7); t.value = d ? fmt(Number(d)) : "";
+    if (t.id === "odo") draft.odo = t.value; else draft[t.id] = t.value;
+    confirmKey = ""; live();
+  });
+  $app.addEventListener("submit", function (e) {
+    e.preventDefault(); if (busy) return;
+    if (e.target.id === "f-code") {
+      var c = document.getElementById("code").value.trim();
+      if (c) { code = c; codeMsg = "typed"; start(); }
+      return;
+    }
+    if (e.target.id === "f-today") {
+      var step = editSlot || (S.todayIn == null ? "in" : "out"), v = num(draft.odo), go = document.getElementById("go");
+      if (v == null || go.disabled) return;
+      var key = step + ":" + v;
+      if (go.dataset.big && confirmKey !== key) { confirmKey = key; live(); return; }
+      apply(api.save(driver, S.today, step === "in" ? v : null, step === "out" ? v : null), step === "in" ? "Start saved" : "End saved");
+    } else if (e.target.id === "f-catch") {
+      var m = S.missed[0], a = m.in != null ? null : num(draft.cin), b = num(draft.cout);
+      if (a == null && b == null) return;
+      apply(api.save(driver, m.date, a, b), "Saved");
+    }
+  });
+  $app.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b || busy) return;
+    var act = b.dataset.act;
+    if (act === "pick") { driver = b.dataset.name; lsSet("rm-driver", driver); load(); }
+    else if (act === "retry") start();
+    else if (act === "catch") { view = "catch"; draft = {}; err = ""; render(); }
+    else if (act === "home") { view = "main"; draft = {}; err = ""; render(); }
+    else if (act === "edit") { editSlot = b.dataset.slot; draft = {}; err = ""; confirmKey = ""; render(); var o = document.getElementById("odo"); if (o) { o.focus(); o.select(); } }
+    else if (act === "cancel") { editSlot = null; draft = {}; err = ""; render(); }
+    else if (act === "nodrive") apply(api.save(driver, S.today, null, S.todayIn), "End saved");
+    else if (act === "skip") apply(api.skip(driver, [S.missed[0].date]), "");
+    else if (act === "skipall") apply(api.skip(driver, S.missed.map(function (m) { return m.date; })), "");
+  });
+  $who.addEventListener("click", function () { if (busy) return; lsSet("rm-driver", ""); S = null; driver = ""; if (REAL) { try { history.replaceState(null, "", location.pathname + "?code=" + encodeURIComponent(code)); } catch (e) {} } view = "pick"; draft = {}; err = ""; render(); });
+
+  start();
+})();
+</script>
+</body>
+</html>

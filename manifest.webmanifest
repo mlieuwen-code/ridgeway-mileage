@@ -1,0 +1,12 @@
+{
+  "name": "Ridgeway Mileage",
+  "short_name": "Mileage",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E2A3B",
+  "theme_color": "#0E2A3B",
+  "icons": [
+    { "src": "ra-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ra-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
