@@ -23,7 +23,7 @@ A phone-first app for every driver with a company truck to log odometer readings
 - `index.html` is the whole app (CSS, HTML, plain JS, no build step). It POSTs `{action, code, ...}` as text/plain JSON to the backend URL. Actions: `drivers`, `state`, `save`, `skip`.
 - It only uses the real backend when served from `*.github.io`; anywhere else (the Claude artifact preview, a local file) it runs on a practice copy and saves nothing.
 - Code screen first, then "Who's driving?". Code and name are kept in localStorage (`rm-code`, `rm-driver`) **and** written into the address as `?driver=NAME&code=CODE`, because an iPhone home-screen icon has its own storage separate from Safari. Add to Home Screen after picking the name, and the icon opens straight to that driver's log.
-- Home-screen bits: `manifest.webmanifest`, `ra-icon-180/192/512.png` (copied from the Crew Board), apple-mobile-web-app meta tags, safe-area padding.
+- Home-screen bits: `manifest.webmanifest`, `mileage-icon-180/192/512.png` (RA logo with MILEAGE under it), apple-mobile-web-app meta tags, safe-area padding.
 - `apps-script/Code.gs` in the repo is a copy of the backend. **The real one lives in the Apps Script editor; keep the copy in sync.**
 - Backend (`Code.gs`): `doPost` checks the crew code (8 wrong tries locks it for 15 minutes), then calls `drivers_`, `stateOf_`, `save_`, `skip_`. All are private (trailing underscore) so nothing can call them except through `doPost`. `doGet` now shows a "Ridgeway Mileage has moved" page with a button to the GitHub app, so the old Google link still lands people in the right place.
 - The Apps Script project still has an `Index.html` file from the first version. Nothing uses it any more.
