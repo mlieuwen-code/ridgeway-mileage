@@ -464,6 +464,8 @@ main{max-width:520px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
   $who.addEventListener("click", function () { if (busy) return; lsSet("rm-driver", ""); S = null; driver = ""; if (REAL) { try { history.replaceState(null, "", location.pathname + "?code=" + encodeURIComponent(code)); } catch (e) {} } view = "pick"; draft = {}; err = ""; render(); });
 
   start();
+  /* always get the newest copy of the app (see sw.js) */
+  if (REAL && "serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
 })();
 </script>
 </body>
