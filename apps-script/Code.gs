@@ -121,6 +121,19 @@ function parseLog_(values, formulas, fmtDate, year) {
   return { headerRow: header + 1, rows: rows, totals: totals, lastRow: values.length };
 }
 
+/**
+ * Around New Year the last days are in last year's sheet. Those rows are read too (old: true), so catching up,
+ * "lower than the last reading" and the last reading itself still work. They are never written to from here.
+ */
+function withLastYear_(ctx, driver, log, date) {
+  var y = +String(addDays_(date, -WINDOW_DAYS - 7)).slice(0, 4), prev = null;
+  (files_()[String(driver)] || []).forEach(function (f) { if (f.year < ctx.file.year && f.year >= y && !prev) prev = f; });
+  if (!prev || !log) return log;
+  var old = read_(openFile_(prev));
+  if (!old) return log;
+  return { headerRow: log.headerRow, lastRow: log.lastRow, totals: log.totals, rows: log.rows.concat(old.rows.map(function (r) { r.old = true; return r; })) };
+}
+
 /** Rows that have a date, oldest first. */
 function days_(log) {
   return log.rows.filter(function (r) { return r.date; })
@@ -142,7 +155,7 @@ function around_(log, date) {
 function buildState_(log, today, skips) {
   var all = days_(log), map = byDate_(log), skip = {};
   (skips || []).forEach(function (d) { skip[d] = 1; });
-  var first = null, maxDated = all.length ? all[all.length - 1].date : '';
+  var first = null;
   var prevOut = null, last = null, lastDate = null, recent = [], sumB = 0, sumP = 0;
   all.forEach(function (r) {
     if (r.date > today || (r.in == null && r.out == null)) return;
@@ -151,7 +164,7 @@ function buildState_(log, today, skips) {
     /* only fill in the math ourselves where the sheet has typed numbers instead of formulas */
     if (bus == null && !r.fD && r.in != null && r.out != null) bus = r.out - r.in;
     if (per == null && !r.fE && r.in != null && prevOut != null) per = r.in - prevOut;
-    sumB += bus || 0; sumP += per || 0;
+    if (!r.old) { sumB += bus || 0; sumP += per || 0; }
     recent.push({ date: r.date, in: r.in, out: r.out, business: bus, personal: per });
     if (r.in != null) last = r.in;
     if (r.out != null) { last = r.out; prevOut = r.out; }
@@ -164,7 +177,7 @@ function buildState_(log, today, skips) {
     if (r) {
       if (r.in != null && r.out == null) missed.push({ date: d, in: r.in, out: null });
       else if (r.out == null && first && d > first) missed.push({ date: d, in: null, out: null });
-    } else if (first && d > first && d > maxDated && isWeekday_(d)) {
+    } else if (first && d > first && isWeekday_(d)) {
       missed.push({ date: d, in: null, out: null });
     }
   }
@@ -197,23 +210,36 @@ function check_(log, date, newIn, newOut) {
 
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 
-/** Driver name -> { id, year, title }, from the sheets in the Mileage Logs folder. */
+/** Driver name -> [{ id, year, title }], newest year first, from the sheets in the Mileage Logs folder. */
 function files_() {
-  var cache = CacheService.getScriptCache(), hit = cache.get('files');
+  var cache = CacheService.getScriptCache(), hit = cache.get('files2');
   if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var out = {}, it = DriveApp.getFolderById(FOLDER_ID).getFilesByType(MimeType.GOOGLE_SHEETS);
   while (it.hasNext()) {
     var f = it.next(), m = FILE_RE.exec(f.getName().trim());
     if (!m || /^master$/i.test(m[1])) continue;
-    if (!out[m[1]] || +m[2] > out[m[1]].year) out[m[1]] = { id: f.getId(), year: +m[2], title: f.getName() };
+    (out[m[1]] = out[m[1]] || []).push({ id: f.getId(), year: +m[2], title: f.getName() });
   }
-  cache.put('files', JSON.stringify(out), 600);
+  Object.keys(out).forEach(function (k) { out[k].sort(function (a, b) { return b.year - a.year; }); });
+  cache.put('files2', JSON.stringify(out), 600);
   return out;
 }
 
-function open_(driver) {
-  var f = files_()[String(driver)];
-  if (!f) return null;
+/**
+ * The sheet a day belongs in: the one named for its year. With no sheet for that year yet, the newest older one
+ * (so January keeps going in last year's sheet until the new one is made).
+ */
+function pickFile_(list, date) {
+  var y = +String(date).slice(0, 4), i;
+  for (i = 0; i < list.length; i++) if (list[i].year <= y) return list[i];
+  return list[list.length - 1];
+}
+function open_(driver, date) {
+  var list = files_()[String(driver)];
+  if (!list || !list.length) return null;
+  return openFile_(pickFile_(list, date || today_()));
+}
+function openFile_(f) {
   var ss = SpreadsheetApp.openById(f.id), sheet = ss.getSheets()[0];
   return { ss: ss, sheet: sheet, file: f, tz: ss.getSpreadsheetTimeZone() || TZ };
 }
@@ -236,7 +262,7 @@ function skips_(driver, add) {
 }
 
 function state_(ctx, driver, log) {
-  var s = buildState_(log || read_(ctx), today_(), skips_(driver));
+  var s = buildState_(withLastYear_(ctx, driver, log || read_(ctx), today_()), today_(), skips_(driver));
   s.driver = driver; s.sheetName = ctx.file.title; s.sheetUrl = ctx.ss.getUrl();
   return s;
 }
@@ -338,12 +364,35 @@ function stateOf_(driver) {
   } catch (e) { return { error: 'Could not open the sheet. ' + (e && e.message || e) }; }
 }
 
+/** The sheet that already has this day, or the one for its year. */
+function dayCtx_(driver, date) {
+  var ctx = open_(driver, date), list = files_()[String(driver)] || [];
+  if (!ctx || list.length < 2 || !/-(01|12)-/.test(date)) return ctx;
+  var log = read_(ctx); if (log && byDate_(log)[date]) return ctx;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].id === ctx.file.id || Math.abs(list[i].year - +date.slice(0, 4)) > 1) continue;
+    var c2 = openFile_(list[i]), l2 = read_(c2);
+    if (l2 && byDate_(l2)[date]) return c2;
+  }
+  return ctx;
+}
+/** This log plus the neighbouring year's rows, only for checking a reading against the ones around it. */
+function allYears_(driver, ctx, log) {
+  var rows = log.rows;
+  (files_()[String(driver)] || []).forEach(function (f) {
+    if (f.id === ctx.file.id || Math.abs(f.year - ctx.file.year) > 1) return;
+    var o = read_(openFile_(f)); if (o) rows = rows.concat(o.rows);
+  });
+  return { rows: rows };
+}
+
 /** Saves a day's start and/or end reading. Pass null for the one you are not changing. */
 function save_(driver, date, inVal, outVal) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
-    var ctx = open_(driver);
+    if (!isIso_(date)) return { error: 'That day is outside what this app can change. Fix it in the sheet.' };
+    var ctx = dayCtx_(driver, date);
     if (!ctx) return { error: 'No mileage sheet found for ' + driver + '.' };
     var log = read_(ctx), today = today_();
     if (!log) return { error: 'The sheet for ' + driver + ' does not have a Date column.' };
@@ -353,7 +402,7 @@ function save_(driver, date, inVal, outVal) {
     if (nIn == null && nOut == null) return { error: 'Type a reading first.' };
     var r = byDate_(log)[date];
     var newIn = nIn != null ? nIn : (r ? r.in : null), newOut = nOut != null ? nOut : (r ? r.out : null);
-    var bad = check_(log, date, newIn, newOut);
+    var bad = check_(allYears_(driver, ctx, log), date, newIn, newOut);
     if (bad) return { error: bad };
     var row = r ? r.row : placeRow_(ctx, log, date);
     if (nIn != null) ctx.sheet.getRange(row, 2).setValue(nIn);
@@ -362,7 +411,7 @@ function save_(driver, date, inVal, outVal) {
     tidy_(ctx, today);
     fillPlain_(ctx, read_(ctx), date);
     SpreadsheetApp.flush();
-    return state_(ctx, driver);
+    return stateOf_(driver);
   } catch (e) {
     return { error: 'Not saved. ' + (e && e.message || e) };
   } finally { try { lock.releaseLock(); } catch (x) {} }
@@ -377,22 +426,21 @@ function skip_(driver, dates) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
-    var ctx = open_(driver);
-    if (!ctx) return { error: 'No mileage sheet found for ' + driver + '.' };
-    var today = today_();
+    if (!open_(driver)) return { error: 'No mileage sheet found for ' + driver + '.' };
+    var today = today_(), used = {};
     dates = (dates || []).filter(function (d) { return isIso_(d) && d < today && d >= addDays_(today, -WINDOW_DAYS); }).sort().reverse();
     dates.forEach(function (d) {
-      var log = read_(ctx), r = byDate_(log)[d], sh = ctx.sheet;
+      var ctx = dayCtx_(driver, d), log = read_(ctx), r = byDate_(log)[d], sh = ctx.sheet;
       if (!r) return;
+      used[ctx.file.id] = { ctx: ctx, from: d };
       if (r.in != null && r.out == null) { sh.getRange(r.row, 3).setValue(r.in); }
       else if (r.in == null && r.out == null) dropRow_(sh, log, r);
       SpreadsheetApp.flush();
     });
     skips_(driver, dates);
-    tidy_(ctx, today);
-    fillPlain_(ctx, read_(ctx), dates.length ? dates[dates.length - 1] : today);
+    Object.keys(used).forEach(function (k) { tidy_(used[k].ctx, today); fillPlain_(used[k].ctx, read_(used[k].ctx), used[k].from); });
     SpreadsheetApp.flush();
-    return state_(ctx, driver);
+    return stateOf_(driver);
   } catch (e) {
     return { error: 'Not saved. ' + (e && e.message || e) };
   } finally { try { lock.releaseLock(); } catch (x) {} }
